@@ -1,0 +1,33 @@
+name: Test Syncing
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+      - "v[0-9]+.[0-9]+.[0-9]+-**"
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: syncer
+    timeout-minutes: 600
+    strategy:
+      fail-fast: false
+      matrix: 
+        network: [zen]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4.2.2
+      - name: Setup Go
+        uses: actions/setup-go@v5
+      - name: Sync
+        run: |
+          go run ./internal/cmd/sync --log.level=debug --network ${{ matrix.network }} --github.ref ${{ github.sha }}
